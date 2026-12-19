@@ -1,0 +1,28 @@
+/* Kence web pages: blush rose palette, system fonts (no web font downloads). */
+:root {
+  --maroon: #510400; --rose-text: #B85151; --blush: #F4DCDC; --bg: #FDF7F6; --card: #FFFFFF;
+  --text: #2B1A1A; --muted: #775B5B; --border: #EBCFCF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --maroon: #F4DCDC; --rose-text: #CC8282; --blush: #3D2A2A; --bg: #1A1212; --card: #2C2020;
+    --text: #F5EDEC; --muted: #B8A3A3; --border: #443030;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+header a { color: var(--maroon); font: 600 22px/1 Georgia, serif; text-decoration: none; }
+h1 { color: var(--maroon); font: 400 34px/1.2 Georgia, "Times New Roman", serif; margin: 0 0 8px; }
+h2 { color: var(--maroon); font-size: 19px; margin: 32px 0 8px; }
+p, li { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+a { color: var(--rose-text); }
+a:focus-visible { outline: 3px solid var(--maroon); outline-offset: 2px; border-radius: 4px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px 20px; margin: 16px 0; }
+.soft { background: var(--blush); border: 0; }
+footer { margin-top: 48px; color: var(--muted); font-size: 14px; }
