@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shared on Kence</title>
+  <meta name="description" content="A study pack shared on Kence, the calm reviewer for board and licensure exams.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/kence-site/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/kence-site/style.css">
+  <style>
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 8px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px;
+      border-radius: 16px; font: 600 15px/1 system-ui, sans-serif; text-decoration: none; border: 1px solid var(--rose-text);
+      color: var(--maroon); background: var(--card); cursor: pointer; }
+    .button.primary { background: var(--maroon); color: var(--bg); border-color: var(--maroon); }
+    .button:focus-visible, textarea:focus-visible { outline: 3px solid var(--maroon); outline-offset: 2px; }
+    .kind { color: var(--muted); margin: 0 0 4px; }
+    textarea { width: 100%; min-height: 96px; border: 1px solid var(--rose-text); border-radius: 14px; padding: 12px;
+      font: inherit; background: var(--card); color: var(--text); }
+    .link-button { background: none; border: 0; padding: 0; color: var(--rose-text); font: inherit; text-decoration: underline; cursor: pointer; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <header><a href="/kence-site/">Kence</a></header>
+
+  <section id="loading" aria-live="polite"><p class="muted">Opening the shared pack…</p></section>
+
+  <section id="pack" hidden>
+    <p class="kind" id="kind"></p>
+    <h1 id="title"></h1>
+    <p id="summary"></p>
+    <p class="muted" id="by" hidden></p>
+    <p class="muted" id="ends"></p>
+    <div class="actions">
+      <a class="button primary" id="open" href="#">Open in Kence</a>
+      <a class="button" href="https://play.google.com/store/apps/details?id=com.kenceapp.kence">Get Kence</a>
+    </div>
+    <p class="muted">Kence adds it as new: nothing you already have is changed. Only notes, questions, formulas and
+      cards are shared, never anyone's progress or scores.</p>
+    <p><button class="link-button" id="report-open" type="button">Report this content</button></p>
+    <form class="card" id="report" hidden>
+      <h2>Report this content</h2>
+      <label for="reason">What is wrong with it (optional)</label>
+      <textarea id="reason" maxlength="500"></textarea>
+      <div class="actions">
+        <button class="button primary" type="submit">Send report</button>
+        <button class="button" type="button" id="report-cancel">Cancel</button>
+      </div>
+    </form>
+    <p id="reported" aria-live="polite" hidden>Thank you. Kence will look at it.</p>
+  </section>
+
+  <section id="gone" hidden>
+    <h1 id="gone-title">This link does not open</h1>
+    <p id="gone-text"></p>
+    <div class="actions"><a class="button" href="/kence-site/">About Kence</a></div>
+  </section>
+
+  <footer><a href="/kence-site/privacy.html">Privacy policy</a></footer>
+</main>
+<script>
+(() => {
+  const API = 'https://rgddprfibeelzqlheyrt.supabase.co/functions/v1/share';
+  const kinds = { subject: 'Subject', exam: 'Whole exam', topic: 'Topic', lesson: 'Lesson', quiz: 'Quiz',
+    deck: 'Flashcard deck', note: 'Quick note', formula: 'Formula' };
+  const gone = {
+    stopped: ['This link was stopped', 'The person who shared it stopped sharing. Ask them for a new link or the file.'],
+    expired: ['This link has ended', 'Links work for up to 30 days. Ask for a new one.'],
+    paused: ['This link is paused', 'Kence is reviewing a report about it.'],
+    missing: ['This link does not open', 'Kence could not find it. Check that it was copied whole.'],
+    page: ['Page not found', 'There is nothing at this address.'],
+    offline: ['Kence could not open the link', 'Check your connection and try again.'],
+  };
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => { for (const s of ['loading', 'pack', 'gone']) $(s).hidden = s !== id; };
+  const fail = (why) => {
+    const [t, d] = gone[why] || gone.missing;
+    $('gone-title').textContent = t; $('gone-text').textContent = d; document.title = t + ' · Kence'; show('gone');
+  };
+  const m = location.pathname.match(/\/s\/([A-Za-z0-9]{22})\/?$/);
+  if (!m) { fail('page'); return; }
+  const id = m[1];
+  const call = (body) => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ...body }) });
+  call({ action: 'meta' }).then(async (r) => {
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { fail(j.error); return; }
+    $('kind').textContent = kinds[j.kind] || 'Study pack';
+    $('title').textContent = j.title;
+    $('summary').textContent = j.summary || '';
+    if (j.sharedBy) { $('by').textContent = 'Shared by ' + j.sharedBy; $('by').hidden = false; }
+    const ends = new Date(j.expiresAt);
+    $('ends').textContent = 'Link works until ' + ends.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    $('open').href = 'kence://s/' + id;
+    document.title = j.title + ' · Shared on Kence';
+    show('pack');
+  }).catch(() => fail('offline'));
+  $('report-open').onclick = () => { $('report').hidden = false; $('reason').focus(); };
+  $('report-cancel').onclick = () => { $('report').hidden = true; };
+  $('report').onsubmit = (e) => {
+    e.preventDefault();
+    call({ action: 'report', reason: $('reason').value }).finally(() => {
+      $('report').hidden = true; $('report-open').hidden = true; $('reported').hidden = false;
+    });
+  };
+})();
+</script>
+</body>
+</html>
